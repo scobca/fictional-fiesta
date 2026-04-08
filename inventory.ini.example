@@ -1,0 +1,2 @@
+[your-servers-cluster]
+server-ip ansible_user=user ansible_ssh_pass=pass
