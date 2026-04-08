@@ -37,4 +37,4 @@
 
     - name: Display result
       ansible.builtin.debug:
-        msg: "✅ User {{ username }} removed and VPN restarted"
+        msg: "User {{ username }} removed and VPN restarted"

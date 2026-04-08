@@ -68,10 +68,6 @@
     - name: Display config info
       ansible.builtin.debug:
         msg:
-          - "✅ User {{ username }} created with expiration {{ expires }}"
-          - "📁 Config saved: {{ local_clients_dir }}/configs/{{ username }}.conf"
-          - "📱 QR code saved: {{ local_clients_dir }}/qr-codes/{{ username }}.png"
-          - ""
-          - "📝 To send to user:"
-          - "   - Send the .conf file, or"
-          - "   - Send the .png QR code for scanning in AmneziaWG app"
+          - "User {{ username }} created with expiration {{ expires }}"
+          - "Config saved: {{ local_clients_dir }}/configs/{{ username }}.conf"
+          - "QR code saved: {{ local_clients_dir }}/qr-codes/{{ username }}.png"
