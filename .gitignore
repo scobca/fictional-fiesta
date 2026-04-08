@@ -1,2 +1,9 @@
+### Project files ###
 .idea
+
+### Ansible variables files ###
+group_vars/*
+!group_vars/*.example
+
+### Ansible inventory files ###
 inventory.ini
