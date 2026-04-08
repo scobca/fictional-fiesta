@@ -7,3 +7,6 @@ group_vars/*
 
 ### Ansible inventory files ###
 inventory.ini
+
+### VPN Clients files ###
+clients
