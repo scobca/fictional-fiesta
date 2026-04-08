@@ -1,0 +1,77 @@
+---
+- name: Add VPN user with expiration
+  hosts: vpn
+  vars:
+    local_clients_dir: "{{ playbook_dir }}/../clients"
+
+  vars_prompt:
+    - name: username
+      prompt: "Enter username"
+      private: false
+    - name: expires
+      prompt: "Enter expiration (1h, 12h, 1d, 7d, 30d, 4w)"
+      private: false
+      default: "30d"
+
+  tasks:
+    - name: Check if user already exists on server
+      ansible.builtin.shell:
+        cmd: "{{ vpn_manage_script }} list | grep -q '^\\s*{{ username }}\\s'"
+      register: user_exists
+      failed_when: false
+      changed_when: false
+
+    - name: Fail if user exists
+      ansible.builtin.fail:
+        msg: "User {{ username }} already exists on server!"
+      when: user_exists.rc == 0
+
+    - name: Add user with expiration
+      ansible.builtin.shell:
+        cmd: "{{ vpn_manage_script }} add {{ username }} --expires={{ expires }}"
+      register: result
+
+    - name: Read config file from server
+      ansible.builtin.slurp:
+        src: "{{ vpn_scripts_path }}/{{ username }}.conf"
+      register: config_file
+
+    - name: Save config locally
+      ansible.builtin.copy:
+        content: "{{ config_file.content | b64decode }}"
+        dest: "{{ local_clients_dir }}/configs/{{ username }}.conf"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Generate QR code on server
+      ansible.builtin.shell:
+        cmd: "qrencode -t png -o /tmp/{{ username }}.png < {{ vpn_scripts_path }}/{{ username }}.conf"
+      register: qr_generate
+
+    - name: Read QR code from server
+      ansible.builtin.slurp:
+        src: "/tmp/{{ username }}.png"
+      register: qr_file
+
+    - name: Save QR code locally
+      ansible.builtin.copy:
+        content: "{{ qr_file.content | b64decode }}"
+        dest: "{{ local_clients_dir }}/qr-codes/{{ username }}.png"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Clean up temp files on server
+      ansible.builtin.file:
+        path: "/tmp/{{ username }}.png"
+        state: absent
+
+    - name: Display config info
+      ansible.builtin.debug:
+        msg:
+          - "✅ User {{ username }} created with expiration {{ expires }}"
+          - "📁 Config saved: {{ local_clients_dir }}/configs/{{ username }}.conf"
+          - "📱 QR code saved: {{ local_clients_dir }}/qr-codes/{{ username }}.png"
+          - ""
+          - "📝 To send to user:"
+          - "   - Send the .conf file, or"
+          - "   - Send the .png QR code for scanning in AmneziaWG app"

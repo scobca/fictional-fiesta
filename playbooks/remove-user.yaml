@@ -1,0 +1,40 @@
+---
+- name: Remove VPN user
+  hosts: vpn
+
+  vars_prompt:
+    - name: username
+      prompt: "Enter username to remove"
+      private: false
+
+  tasks:
+    - name: Check if user exists
+      ansible.builtin.shell:
+        cmd: "{{ vpn_manage_script }} list | grep -q '^\\s*{{ username }}\\s'"
+      register: user_exists
+      failed_when: false
+      changed_when: false
+
+    - name: Fail if user not found
+      ansible.builtin.fail:
+        msg: "User {{ username }} not found!"
+      when: user_exists.rc != 0
+
+    - name: Remove user
+      ansible.builtin.shell:
+        cmd: "{{ vpn_manage_script }} remove {{ username }}"
+      register: result
+
+    - name: Clean up config files
+      ansible.builtin.file:
+        path: "{{ vpn_scripts_path }}/{{ username }}.conf"
+        state: absent
+      ignore_errors: yes
+
+    - name: Restart VPN interface
+      ansible.builtin.shell:
+        cmd: "awg-quick down awg0 && awg-quick up awg0"
+
+    - name: Display result
+      ansible.builtin.debug:
+        msg: "✅ User {{ username }} removed and VPN restarted"
